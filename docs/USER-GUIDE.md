@@ -17,27 +17,28 @@ film's artwork, and it has nothing to do with the film's makers.
 driving it through the harness's stand-in for Resolume's FFT, a second and a half in. Rendered by
 the plugin's offline harness rather than captured from Resolume.*
 
-> **Before you rely on this:** released at **v0.1.0**, the first release, and still early days.
-> It has **never been loaded into Resolume on macOS**. It was built and measured on an Apple
+> **Before you rely on this:** this is **v0.1.1**, and it's still early days. On macOS, Resolume
+> has only driven it through Arena's REST API: both plugins load in Arena 7.29, and their eleven
+> presets are listed, each recalls exactly, and each was drawn there as a still on a test
+> picture with no sound playing, never watched moving. It was built and measured on an Apple
 > Silicon Mac (macOS 26.4.1) by its own harness, which drives the real plugin classes in a
 > headless GL context. On twos the picture changes on the frames a new drawing starts on and on no
 > others; the boil, read back out of the rendered picture, matches the hand's law to 2–3%; a
 > line's cross-section sums to Line Width to 0.0023 px; and a kick is on the page in the first
 > drawing made at or after its frame. On Resolume's own drum loops each band's onsets land on the
 > sixteenth notes 80–100% of the time, against 36% by chance, but that's through a stand-in for
-> Resolume's FFT, because nobody has measured what's in its 64 bins. Fourteen models that are
-> wrong on purpose are all detected, eight one-character changes to the shipped code are all
+> Resolume's FFT, because nobody has measured what's in its 64 bins. Eighteen models that are
+> wrong on purpose are all detected, twelve one-character changes to the shipped code are all
 > caught, and every parameter but the Audio input and the About block (27 across the two plugins,
-> counting the colour's red, green and blue apart) measurably changes the picture. The only host
-> it's run in on a Mac is the fleet's own test host, `oxbow`, which reads both bundles the way a
-> host does and renders through them.
-> On Windows, both plugins load, register and draw in Resolume Arena 7.27.1, with every control
-> as declared, on a machine with software rendering and no GPU or sound device, so it ran on
-> the beat there. The fleet's test of whether each control changes the picture could only
+> counting the colour's red, green and blue apart) measurably changes the picture. The fleet's
+> own test host, `oxbow`, also reads both bundles the way a host does and renders through them.
+> On Windows, v0.1.0's two plugins load, register and draw in Resolume Arena 7.27.1, with every
+> control as declared, on a machine with software rendering and no GPU or sound device, so it
+> ran on the beat there. The fleet's test of whether each control changes the picture could only
 > confirm a handful (Backdrop, Centre Y, Drive), because the doodles change between any two frames it grabs; it found
 > none dead. Looked at by eye in Arena's own frames instead, the palettes, Backdrop, Passes,
 > Wobble, Line Width, Size, Placement, the doodle mix and the effect's Mix all did what this
-> guide says.
+> guide says. v0.1.1 on Windows: WINDOWS_PENDING.
 > Try it on a spare layer before you put it in a show.
 >
 > This codebase was created with AI assistance, directed and reviewed by a human author.
@@ -274,6 +275,12 @@ stand-in FFT, and each was rendered by the offline harness.*
   effect's clip shows as it is), *Black*, or *Paper* (a warm off-white). On the effect it goes under
   the clip, so it only shows where the clip is transparent.
 
+  From v0.1.1, the source on *None* lays its lines over the layer below as they should look: a
+  line's soft edges and its glow are the ink's own colour, fading out, and the glow no longer dims
+  what's underneath. Before, white lines had a dark fringe and the glow darkened the layer below,
+  because Resolume reads a source's colours differently from an effect's. *Black* and *Paper*, and
+  the Over effect, look exactly as they did.
+
 ---
 
 ## The Audio group
@@ -308,6 +315,68 @@ the whole clip does.
 
 ---
 
+## Presets in Resolume's preset menu
+
+From v0.1.1, Resolume's own preset menu, the dropdown at the top of the panel, has six presets for
+**SW Scrawl** and five for **SW Scrawl Over**. Scrawl has no Preset control of its own, so all
+eleven are Arena-only. Line widths are given at 1080p (the default is 7 px).
+
+**SW Scrawl**, under Sources. Each sets the Draw group but Drive, Hit and Seed, and the whole of
+the Doodles, Place and Look groups, Backdrop included:
+
+- **Neon Night**: Neon on Black, scattered, on twos. The default mix of doodles at the default size,
+  with a slightly heavier line (8 px) and a stronger glow (0.6).
+- **Sketchbook**: black felt tip on Paper. Ink in two passes, no glow, a thinner line (5 px) and a
+  wobblier hand (Wobble 0.6), on twos. Curls a notch up and the other doodles a notch down, each
+  lingering a little longer (1.15×).
+- **Speaker Stacks**: Neon on Black from the two Speakers. Rings at full, so three lines a set, and
+  a tall wave (0.8); bursts, bolts and curls turned down; a steadier hand (0.4) and doodles 1.15×
+  the size.
+- **Centre Shockwave**: everything from the middle of the frame, on ones, in the pink Colour on
+  Black with a strong glow (0.7). Rings and bursts near full (0.9) and bolts up (0.6), curls and the
+  wave down; doodles 1.4× the size and shorter-lived (0.87×), a heavy line (10 px), a steady hand
+  (0.3).
+- **Plotter**: Wobble 0 on ones, White over nothing (Backdrop None), a thin line (4 px) and a faint
+  glow (0.2). The default mix, drawn by a machine: no boil, every drawing of a still line the same.
+- **Jittery Threes**: on threes, Wobble 0.9 and three passes, round the Centre, White over nothing.
+  The default mix with bolts a little up, as a nervous, sketchy hand.
+
+**SW Scrawl Over**, under Video Effects. Each sets the same controls but Backdrop:
+
+- **Neon Scribble**: Neon over the clip, scattered, on twos, a slightly heavier line and a strong
+  glow: Neon Night without the black.
+- **Chalk Notes**: White in two passes with a faint glow (0.1), a wobbly hand (0.7) and a thinner
+  line (5 px). Mostly curls, two to a hi-hat (Curls 0.7), with rings, bursts, bolts and the wave
+  turned down; smaller doodles (0.87×) that linger longer (1.32×).
+- **Speaker Rings**: Speaker Stacks over the clip: Neon from the Speakers, Rings at full and a tall
+  wave, the rest turned down.
+- **Ink Margin**: Ink, the near-black, in two passes with no glow and a wobblier hand (0.6). It's
+  for light clips; on a dark clip the ink hardly shows.
+- **Glitch Centre**: round the Centre, on threes, Wobble 0.9 and three passes, in a mint green.
+  Bursts (0.8) and bolts (0.7) to the fore, curls down, doodles 1.15× the size.
+
+`presets/arena.json`, in the source, has the exact names and values; the Draw, Doodles, Place and
+Look sections above say what each value does.
+
+**With no sound playing, a preset only shows its quiet drawing.** Scrawl draws to the music, and no
+preset touches Drive. On *Auto* (the default), with nothing reaching the Audio input, you see the
+beat's doodles at Resolume's tempo; on *Audio*, nothing at all. Point the Audio input at the music
+to see what a preset really does. The stills Arena drew of each preset were made with no sound
+playing.
+
+There's nothing to install. The first time Arena or Avenue loads Scrawl, it writes them into
+`Documents/Resolume Arena/Presets/Sources/SW Scrawl/` and
+`Documents/Resolume Arena/Presets/Video Effects/SW Scrawl Over/` (Avenue's own folders in Avenue)
+before Resolume reads those folders, so they're there on the first launch. Loaded anywhere but
+Resolume, it writes nothing. They leave the audio alone (the **Audio** routing, **Drive**,
+**Sensitivity**, **Bass Bins** and **Treble From**), and **Seed**; the Over's also leave
+**Backdrop**, **Mix** and Arena's own Opacity alone. Scrawl only replaces a preset it wrote and you
+haven't changed: edit one and yours stays, delete one and it stays gone. Delete the whole
+`SW Scrawl` or `SW Scrawl Over` folder to get them all back, or set the environment variable
+`STOATWORKS_ARENA_PRESETS=off` to stop it writing anything.
+
+---
+
 ## Time comes from the host
 
 The doodles live on the host's clock. A new drawing is due when the clock says so rather than
@@ -317,6 +386,18 @@ A step backwards in the host's clock, or a jump forward of more than a second (a
 restart), counts as a sixtieth of a second, and the doodles carry on from where they were. For the
 first few frames after it loads, the plugin runs on its own steady clock while it works out whether
 the host counts time in seconds or milliseconds.
+
+Resolume draws each frame more than once, for its output, its preview and its thumbnails, all at
+the same moment. From v0.1.1 only the first draw of a moment counts. The others show the same
+picture: they don't move the pen, spawn or age a doodle, move time on, or feed the ears. So the
+output, the preview and the thumbnails agree, and the audio doesn't fire twice or drop to nothing
+because a frame was drawn twice. Before, each extra draw did all of that again. If the host's clock
+stops altogether, the drawing holds, and every ninth draw still counts, so a press of Hit still
+lands.
+
+From v0.1.1 Scrawl also locks onto Resolume's clock in those first few frames however many times
+Resolume draws each one. Before, extra draws late in a frame could keep it from ever deciding, so
+it stayed on its own clock and moved the pen on with every draw.
 
 The beat drive takes Resolume's BPM and lines its bars up with Resolume's bar phase whenever the
 host sends one, taking it as the downbeat. The first bar phase the host sends is where the plugin
@@ -341,18 +422,24 @@ Every frame:
 Moving a control, or a change of size, makes the drawing on screen again at once, with the same
 hand, so you see the change without waiting for the next drawing.
 
+Both plugins hand Resolume's graphics state back exactly as they found it, so the next effect in
+the chain draws as it should. From v0.1.1 that includes when a plugin loads and unloads, and the
+textures and read buffer Resolume had bound; before, loading left two of Resolume's bindings
+changed, and every frame its read buffer and some of its textures.
+
 ---
 
 ## Performance
 
-Measured by the offline harness on an Apple M4 Max, busy (every kind at full, a Hit every ten
-frames, the harness's synthetic band driving it, Passes 3, up to about 50,000 capsules a
-drawing), the median of 120 frames, over four runs on a machine shared with other jobs:
+Measured on v0.1.1 by the offline harness on an Apple M4 Max, busy (every kind at full, a Hit
+every ten frames, the harness's synthetic band driving it, Passes 3, up to about 50,000 capsules a
+drawing), the median of 120 frames, in one run on a machine whose graphics card was shared with
+other jobs:
 
-| | 720p and 1080p | 4K |
-| --- | --- | --- |
-| a new drawing | 2.7–3.5 ms | 4.0–4.2 ms |
-| a held drawing | 0.2–0.5 ms | 0.9–1.1 ms |
+| | 720p | 1080p | 4K |
+| --- | --- | --- | --- |
+| a new drawing | 3.35 ms | 3.72 ms | 3.80 ms |
+| a held drawing | 0.26 ms | 0.37 ms | 0.86 ms |
 
 On twos at 60 fps a new drawing is one frame in five, and every other frame is a held one. Nothing
 was timed inside Resolume, and nothing was timed on Windows.
@@ -391,6 +478,19 @@ Ones* halves that.
 **Backdrop does nothing on the effect.** It goes under the clip, so it only shows where the clip is
 transparent.
 
+**A preset barely draws anything.** No sound is reaching the Audio input, so it's showing its quiet
+drawing (see *Presets in Resolume's preset menu*). Under Auto that's the beat; under Audio, nothing.
+
+**Ink Margin vanishes.** Its Ink is near-black, so it needs a light clip.
+
+**The preview and the output show different doodles, or the doodles run fast while a panel is
+open.** From v0.1.1 they shouldn't. Resolume draws the same moment again for the preview, the
+output and a thumbnail, and each of those used to move the pen on. If you still see it, it's a bug
+worth reporting, with the host and version.
+
+**A dark fringe round the source's lines, or the glow darkening the layer below.** That was
+v0.1.0 over Backdrop None. Update to v0.1.1.
+
 **The effect does nothing at all.** A shader that won't compile looks just like that. The message
 is in the log:
 
@@ -400,16 +500,24 @@ Windows  %LOCALAPPDATA%\scrawl\logs\scrawl.YYYY-MM-DD.log
 ```
 
 It records the build and the GL vendor, renderer and version at load, a shader that failed to
-compile, a framebuffer that wouldn't complete, and the first time audio reached the Audio input.
+compile, a framebuffer that wouldn't complete, the first time audio reached the Audio input, and,
+in Resolume, what the preset install wrote or kept whenever it had work to do. From v0.1.1 the folder is made without starting a shell
+command, and a quote (an apostrophe, say) in your home folder's name no longer stops the log being
+written.
 
 ---
 
 ## What is verified, and what is assumed
 
-**In Resolume:** never loaded on a Mac. The only host it's run in on a Mac is the fleet's own test
-host, `oxbow`: `oxbow probe` reads both bundles the way a host does and finds SW Scrawl (SK01, a
-source) and SW Scrawl Over (SK02, an effect), and `oxbow selftest` renders through them. On
-Windows, the Arena run in the box at the top of this guide is the only one.
+**In Resolume:** on a Mac, only driven through Arena's REST API. v0.1.1 loads in Resolume Arena
+7.29, and all eleven presets are listed under SW Scrawl and SW Scrawl Over, each recalls exactly
+the values it asks for, read back through the API, and each was drawn there as a still on a test
+picture with no sound playing. Nobody has watched either plugin moving in Arena's window, so the
+boil, the music and the v0.1.1 fixes are proven by the harness, not in Resolume. The fleet's own
+test host, `oxbow`, also runs them: `oxbow probe` reads both bundles the way a host does and finds
+SW Scrawl (SK01, a source) and SW Scrawl Over (SK02, an effect), and `oxbow selftest` renders
+through them. On Windows, the v0.1.0 Arena run in the box at the top of this guide is the only
+one; v0.1.1 on Windows: WINDOWS_PENDING.
 
 **Measured**, on an Apple M4 Max under macOS 26.4.1, by the offline harness driving the real
 plugin classes: over four seconds, the picture changing on the frames a new drawing starts on and
@@ -428,11 +536,19 @@ through the stand-in FFT, each band's onsets 80–100% on the sixteenth notes ag
 note at 100 bpm free-running and at 128 bpm from a host bar phase; Drive Audio drawing nothing in
 silence and Auto falling back to the beat; the same Seed and music giving the same drawing to the
 bit, and another Seed another; a size change mid-show carrying on; the clip coming through
-bit-identical, alpha and all, with nothing drawn or at Mix 0; and the host's GL state, blend
-equation included, coming back as it went in. Every picture check passes again on Apple's software
-renderer. Every check also runs against a model that's wrong on purpose and must fail it (14, all
-detected), eight one-character mutants of the shaders and C++ are all caught, and a sweep fails if
-any control does nothing.
+bit-identical, alpha and all, with nothing drawn or at Mix 0; and a host's own GL state, blend
+equation, bound textures and read buffer included, coming back as it went in, through loading, 12
+frames and unloading. From v0.1.1 also: each moment drawn three times, as Resolume draws it, giving
+exactly the frames of one draw (0 of 150 frames different, source and Over, with music and a Hit),
+ten of the checks above passing again with every frame drawn three times, and a 240-frame film of
+each plugin the same bytes at one draw a moment and at three; the clock deciding Resolume's unit
+by the fourth moment and moving on none of 240 repeated draws; an audio frame drawn twice firing on
+the same 48 frames as drawn once; the source over Backdrop None writing white edges and glow white
+to 6e-8; and the log folder made under a path with quotes and a `$` in it. Every picture check
+passes again on Apple's software renderer. Every check also runs against a model that's wrong on
+purpose and must fail it (18, all detected), twelve one-character mutants of the shaders and C++
+are all caught, a sweep fails if any control does nothing, and the preset files built into the
+plugins are checked against the list they're made from.
 
 **Assumed, or not verified:**
 
@@ -447,7 +563,7 @@ any control does nothing.
   measured.
 - **The clip is taken as premultiplied**, as Resolume's DXV clips with alpha are, and the doodles
   are laid over it in the clip's own code values, as Resolume's own blending is.
-- **No sound has reached it in a host.** It's never been loaded into Resolume on a Mac, and the
+- **No sound has reached it in a host.** Arena on the Mac drew it with no sound playing, and the
   Windows machine has no sound device, so the ears have only ever heard the harness.
 - **The inspector shows slider positions**, not frame heights, multiples or seconds. This guide
   gives the ranges.
@@ -455,7 +571,7 @@ any control does nothing.
   design, and it's the obvious thing for v0.2.
 - **No outline of the subject.** The film draws a crackling aura round its characters; Scrawl draws
   in the air, not round anything in the clip.
-- **No OpenFX version and no presets.**
+- **No OpenFX version, and no Preset control**: the presets are only in Resolume's own menu.
 
 ---
 

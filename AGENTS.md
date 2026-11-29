@@ -3,6 +3,12 @@
 Why the code is the way it is. `CLAUDE.md` has the commands; this has the reasons, the
 traps that cost time, and what is measured as opposed to assumed.
 
+Public at github.com/stoatworks-labs/scrawl, released at **v0.1.0** on 2026-10-14.
+**v0.1.1** adds Arena-native presets (eleven, below) and the fixes in traps 10-13:
+the repeat guard, the follower at dt 0, straight alpha from the source, and the host's GL state
+through InitGL and DeInitGL, plus mkdir(2) for the log folder. On macOS Resolume has only driven
+it through its REST API (the presets); v0.1.1 on Windows: WINDOWS_PENDING.
+
 ## The idea
 
 Allan asked (2026-10-13) for "a new resolume plugin which creates scribbled lines to the
@@ -29,15 +35,22 @@ Both are the obvious v0.2 questions.
                          spawn, expire, and Build( drawing time, exposure, index )
     source/Audio.*       three-band spectral-flux onsets, a level, the wave's six groups
     source/Transport.h   Resolume's BPM and bar phase -> the eighth notes crossed this frame
-    source/Scrawl.*      the plugin: clock, listening, the drawing clock, GL, the composite
-    source/Shaders.*     capsules (GL_MAX), reduce, blur, composite
+    source/Scrawl.*      the plugin: clock, the repeat guard, listening, the drawing clock, GL,
+                         the composite
+    source/Shaders.*     capsules (GL_MAX), reduce, blur, composite (StraightAlpha for the source)
     source/Controls.*    parameter ids and their conversions
+    source/GLState.h     the host's GL state, saved and put back (ScopedGLState)
+    source/ArenaPresets.* the fleet kit's preset installer, vendored (cmake/ArenaPresets.cmake)
+    presets/arena.json   the eleven Arena presets, by hand; presets/arena/ the XML built from it;
+                         presets/arena-schema.json the control list harvested from Arena
     tools/sctest         the harness; tools/{verify.sh,sweep.py,mutate.sh,glslc.sh}
 
-The plugin's frame: `Advance()` (clock, `Listen()` spawns at the frame's time, expire, the
-drawing index), then only if the drawing changed (or a control did, or the size)
-`BuildDrawing()` + `RenderDrawing()`, then the composite. `Advance` and `BuildDrawing` need
-no GL, which is how the offline checks reach the real plugin class.
+The plugin's frame: `Advance()` (the repeat guard first: a repeat draw returns before
+anything moves; then the clock, `Listen()` spawns at the frame's time, expire, the drawing
+index), then only if the drawing changed (or a control did, or the size) `BuildDrawing()` +
+`RenderDrawing()`, then the composite. `Advance` and `BuildDrawing` need no GL, which is how
+the offline checks reach the real plugin class. InitGL, ProcessOpenGL and DeInitGL each run
+under a `ScopedGLState`.
 
 ## Decisions
 
@@ -72,6 +85,26 @@ no GL, which is how the offline checks reach the real plugin class.
 - **Hit** spawns one of each kind at strength 1 through `Score::Spawn`, so a kind at 0
   stays out. It is one curl even at Curls ≥ 0.67, its bolt neither waits for nor resets the
   bolt gap (`lastBolt`), and it does nothing to the wave, which is never spawned.
+- **A repeat draw is not a frame** (v0.1.1). Resolume draws each instant two or more times
+  (output, preview, thumbnails) at one host time. The fleet's guard, exactly: a draw whose host
+  time moved by less than `kRepeatSeconds` (0.0005 s; in raw host units, scaled once the unit
+  is known) and not backwards is a repeat, for up to `kMaxRepeats` (8) in a row; the ninth
+  counts, so a stopped clock still takes Hit. A repeat returns from `Advance()` before the clock,
+  the unit vote, the analyser, the transport, Hit or the score, and shows the drawing already
+  made; a control moved on a repeat remakes that drawing at the same index and time.
+- **The source writes straight alpha** (v0.1.1). Resolume reads a source's pixels as straight
+  colour and an effect's as premultiplied (the fleet's measurement in Arena 7.29). The
+  composite's last step divides the colour out of the coverage only with `StraightAlpha` on,
+  no clip and Backdrop None; Black and Paper are opaque and the Over is premultiplied, all
+  byte for byte as in v0.1.0.
+- **The host's GL state is put back, not zeroed**, in InitGL and DeInitGL as well as every
+  frame (v0.1.1): the draw and read framebuffers apart, the 2-D texture on units 0-7, the
+  active unit, the vertex array and array buffer among the rest (`GLState.h`).
+- **The log folder is made by mkdir(2), a level at a time** (v0.1.1), never
+  `std::system( "mkdir -p" )`, which forked a shell on the host's GL thread and made nothing
+  under a path with a quote in it. InitGL opens the log; inside Resolume the first constructor
+  also runs the preset installer, whose logger (`presetLog`) opens it first, so a constructor
+  there does touch the disk.
 - **Drive Auto** follows the music while any bin has been above 1e-5 within two seconds,
   and the beat otherwise, so the plugin does something on any machine, Arena gate included
   (win-lab has no sound device).
@@ -126,10 +159,42 @@ no GL, which is how the offline checks reach the real plugin class.
    by 1e-6.
 8. **GL_MAX leaks.** Leaving `glBlendEquation( GL_MAX )` set would make the next effect in
    the chain draw as a union. `--state` sets the host's equation to REVERSE_SUBTRACT and
-   checks it comes back.
+   checks it comes back. From v0.1.1 `--state` sets up a host's own state (its vertex array,
+   buffer, program, framebuffers with the read one apart from the draw one, textures on units
+   0-7, an odd active unit) and checks it through InitGL, 12 frames and DeInitGL: v0.1.0's
+   InitGL left the vertex array and array buffer at 0 (ffglex's scoped bindings), and every
+   frame left the read framebuffer and units 0-3.
 9. **The music drive must be told apart from the beat drive.** The synthetic band's kick is
    every 28 frames (128.6 bpm) on purpose: at 30 frames it would land on the transport's
    free-running 120 bpm beats and `--bands` could not tell which drove the rings.
+10. **Every draw was a frame** (fixed in v0.1.1). Resolume draws each instant two or more
+    times; up to v0.1.0 each one moved the pen, spawned and aged doodles and fed the analyser,
+    and with the repeats late in a frame the unit vote's wall clock moved on every draw, so the
+    unit was never decided and the plugin stayed on the wall clock (`--clock`: 8 of 240 repeats
+    moved it with a burst, all 240 with late repeats; `--repeats`: 145 of 150 frames differed).
+    **Keep the guard exactly as the fleet specifies it** (`kRepeatSeconds` 0.0005, `kMaxRepeats`
+    8, `moved >= 0.0 && moved < kRepeatSeconds`), and **never move `lastHostTime` on a repeat**:
+    it is set only after `IsRepeatDraw()` says no, so `moved` is measured from the last draw
+    that counted, not the last draw, and a clock creeping in steps under 0.5 ms still adds up
+    to a frame.
+11. **A follower at dt = 0 snapped** (fixed in v0.1.1). `coefficient()` returned 1, a whole
+    release, for a frame of no time, so a repeat collapsed every band's peak onto its level and
+    its flux floor to nothing: silence drawn twice dropped the level to 0, a quieter frame drawn
+    twice read 1.0 of its peak (0.7566 is right), and the ghost band drawn twice fired 63
+    onsets where it has 48. **A follower or onset detector at dt = 0 must move nothing**; only
+    the first frame since construction or `Reset()` snaps. The plugin skips repeats itself;
+    the analyser keeps the rule for a stopped clock and any other caller (`--follower`).
+12. **Straight alpha is the plugin's, and only the source's** (v0.1.1). `StraightAlpha` is set
+    by the plugin alone: on for the source, and it acts only with no clip and Backdrop None.
+    The browser demo sets it 0, because its canvas is premultiplied. So an `sctest --out` PNG
+    at Backdrop None with partial alpha is straight colour while the page's pixels are
+    premultiplied: the two agree only on opaque pixels, and a pixel comparison between them
+    has to stick to Black, Paper or the Over. Up to v0.1.0 white edges came out off by 0.996
+    and the glow dimmed the layer below (`--alpha`).
+13. **The crosscheck's section H uses Seed 11.** At Seed 0 one segment count flips by 1
+    between the port and the native (fused) build. That comparison is only reported, but Seed
+    11 keeps every count the same on both builds, so the report stays like for like: don't
+    put it back to 0.
 
 ## Would this hold on another rasteriser, at another raster?
 
@@ -153,12 +218,25 @@ no GL, which is how the offline checks reach the real plugin class.
 - `--over-check`: exact (0.0) at both rasters: with no stroke and no glow, the composite's
   arithmetic is x + 0 × y and mix( x, x, 1 ), and `mix( x, y, 0 )` at Mix 0.
 - `--resize`, `--state`: raster-independent.
+- `--diag`, `--follower`, `--clock` (v0.1.1): no GL, in `--offline`. `--diag` times the
+  process's first constructors against a 2 ms bound (12-63 µs source, 5-7 µs Over) and must
+  run first, before anything else constructs a plugin; outside Resolume the installer does
+  nothing, so the harness's constructor makes no folder. `--clock` paces the unit vote's wall
+  clock with `SetWallTimeForTest`, for draws in a burst and late in the frame, in ms and s.
+- `--alpha` (v0.1.1): white over None to 5.96e-08, Neon over None read straight and laid over
+  black against Neon over Black to 9.36e-08, and the Over on a transparent clip against the
+  source premultiplied; passes again on the software renderer.
+- `--repeats` (v0.1.1): exact equality of every float over 150 frames, both plugins,
+  Resolume's clock (ms, voted, repeats late) and the harness's, plus a 30-draw stopped clock
+  where Hit is taken within `kMaxRepeats + 1` draws. verify.sh's "Repeats" step runs bands,
+  beat, determinism, twos, boil, width, latency, over-check, resize and alpha at `--repeat 3`,
+  then `cmp`s a 240-frame `--film` of each plugin at one draw and at three.
 - All of the GL checks pass again with `SCTEST_RENDERER=software` (verify.sh runs them).
 
 ## Mutation testing
 
-`tools/mutate.sh` changes one character and requires the named check to fail. 8 of 8
-caught (2026-10-13):
+`tools/mutate.sh` changes one character and requires the named check to fail. 12 of 12
+caught (2026-11-29; the first eight since 2026-10-13), 4 in the GLSL and 8 in the C++:
 
 | file | mutant | caught by |
 | --- | --- | --- |
@@ -170,11 +248,21 @@ caught (2026-10-13):
 | Controls.cpp | On Twos 12 → 13 a second | `--twos` |
 | Doodles.cpp | the exposure's midpoint 0.5 → 0.0 | `--latency` |
 | Scrawl.cpp | beats in a bar 4 → 3 | `--beat` |
+| Scrawl.cpp | the repeat guard's test, `moved < kRepeatSeconds` → `>` | `--repeats` |
+| Audio.cpp | a frame of no time, `0` → `1` (a whole release) | `--follower` |
+| Shaders.cpp | the source's straight alpha, `StraightAlpha == 1` → `== 0` | `--alpha` |
+| GLState.h | the host's texture on unit 0 put back, `unit >= 0` → `>= 1` | `--state` |
 
-`--negative` runs 14 wrong models (unprimed analyser, rings expected on the snare,
+A header has no object of its own, so for a mutant in a `.h` mutate.sh deletes every
+`scrawl_core` object and whichever includes it is rebuilt (GLState.h is Scrawl.cpp's).
+
+`--negative` runs 18 wrong models (unprimed analyser, rings expected on the snare,
 onsets half a sixteenth late, 120 bpm assumed, the same hand twice, a hand 1.3× the law
 twice, no taper, On Ones expected, two seeds expected to agree, a drawing every frame
-twice, the same hand every drawing, the radius taken for the width); all are detected.
+twice, the same hand every drawing, the radius taken for the width; from v0.1.1 a frame of
+no time applying a whole release, every draw counted as a frame under `--clock` and under
+`--repeats`, and the source premultiplied as up to v0.1.0); all are detected. `--offline`
+runs the ones whose check needs no GL.
 
 ## The sweep's context table
 
@@ -185,11 +273,20 @@ note in the music. `--no-context` makes those nine go dead.
 
 ## What is verified, and what is assumed
 
-Verified on this Mac (Apple Silicon, 2026-10-13): everything in the README's Status table,
-`verify.sh` green, `oxbow probe` and `selftest` on both universal bundles. Never loaded into
-Resolume on macOS.
+Verified on this Mac (Apple Silicon, 2026-10-13, and again for v0.1.1 on 2026-11-29):
+everything in the README's Status table, `verify.sh` green (its oxbow host step and its
+"Arena presets" step included), `oxbow probe` and `selftest` on both universal bundles.
 
-Windows (2026-10-14): the MSVC x64 build was gated in Resolume Arena 7.27.1 on win-lab (Mesa
+**In Arena 7.29 on macOS (v0.1.1, 2026-11-29), through its REST API only:** both plugins
+loaded; all eleven presets were listed and each recalled exactly (`arena_presets.py check`);
+each was drawn there as a still on a test picture with no sound playing
+(`arena_presets.py shots`, a contact sheet). Nothing more: nobody watched either plugin
+moving in Arena's window, no music reached it, and the v0.1.1 fixes (traps 10-13) are proven
+by the harness, not in Resolume.
+
+Windows, v0.1.1: WINDOWS_PENDING.
+
+Windows, v0.1.0 (2026-10-14): the MSVC x64 build was gated in Resolume Arena 7.27.1 on win-lab (Mesa
 llvmpipe, no GPU, no sound device): 15 passed, 0 failed, 2 skipped (audio). Every control as
 declared. Live, in both runs (the second, formal, on the
 release build): Backdrop and Centre Y (source); Drive and Centre Y (Over), with Opacity
@@ -213,6 +310,14 @@ Assumed, and said so in the README:
 - **Resolume's bar phase is a downbeat**, as across the fleet.
 - **The clip is premultiplied** (Resolume's DXV clips with alpha are), and the composite is
   premultiplied "over" in the clip's own code values, as Resolume's own blending is.
+- **Resolume reads a source's output as straight colour and an effect's as premultiplied**
+  (the fleet's measurement in Arena 7.29, not re-measured here); the source's straight alpha
+  rests on it.
+
+Checked and left alone for v0.1.1: the segment buffer grows ×1.5 and the targets
+reallocate only on a size change. A host that repeat-draws one instance at different sizes
+(a thumbnail at its own size between output draws, say) would reallocate the targets on every
+draw; not measured.
 
 ## The browser demo (2026-10-28)
 
@@ -233,16 +338,24 @@ slipstream's shape. What a reader of it must know:
   Advance and BuildDrawing (`ScrawlFrames`). PCG32's 64-bit state is a BigInt; `Hash` is
   `Math.imul` and `>>> 0`. `demo/tools/crosscheck/printer.cpp` drives the REAL `ScrawlPlugin`
   without GL (as sctest's Bench does) and `run.mjs` the PORT block, sliced out of plugin.js,
-  through `scenario.mjs`'s 1,880 frames: both plugins, the synthetic band, the ghost band and
+  through `scenario.mjs`'s 2,360 frames: both plugins, the synthetic band, the ghost band and
   silence, Hit pressed in a frame, every Placement, Palette and Drawings, Passes 2 and 3, a
-  control moved between drawings, a restart and a three-second stall, 50 fps as well as 60.
-  **Against the C++ built `-ffp-contract=off` (the x86_64 slice's arithmetic): every event,
-  onset, seed and segment count identical, all 7,765 analyser floats identical, 3 of 3,632
-  doubles one ulp apart, and all 2,167,049 segments in 434 drawings identical to the bit.**
-  No libm replay was needed: V8's Math and Apple's libm agreed on every value that reached a
-  float. Against the native arm64 build (fused multiply-adds): the same events, onsets and
-  counts; 90 analyser floats and 97% of segment coordinates bit-identical, the rest within
-  1.2e-7 frame heights. Reported, not required.
+  control moved between drawings, a restart and a three-second stall, 50 fps as well as 60,
+  and (v0.1.1) section H: 160 frames each drawn three times, Hit pressed and a control moved
+  on a repeat, and a 20-frame stopped clock past `kMaxRepeats`, at Seed 11 (trap 13). The
+  port carries the repeat guard and the dt-0 follower rule since v0.1.1. The printer links
+  `demo/tools/crosscheck/arena_presets_stub.cpp` (an empty `installBundled`) in place of the
+  preset installer, whose data CMake generates.
+  **Against the C++ built `-ffp-contract=off` (the x86_64 slice's arithmetic, 2026-11-29):
+  every event, onset, seed and segment count identical, all 9,712 analyser floats identical, 3
+  of 4,268 doubles one ulp apart, and all 2,266,717 segments in 463 drawings identical to the
+  bit (318 doodles).** No libm replay was needed: V8's Math and Apple's libm agreed on every
+  value that reached a float. Against the native arm64 build (fused multiply-adds): the same
+  events, onsets and counts; 108 of the analyser floats differ and 97.339% of segment
+  coordinates are bit-identical, the rest within 1.2e-7 frame heights. Reported, not required.
+- **The page sets `StraightAlpha` 0**, because its canvas is premultiplied; the plugin sets it
+  for the source (trap 12). So at Backdrop None the page's pixels and `sctest --out`'s agree
+  only where they are opaque.
 - **The band is the harness's own text.** crosscheck.sh splices `demoSpectrum` out of
   `tools/sctest/main.cpp` into the printer (awk, from `constexpr int kDemoPeriod` to the
   function's closing brace), so the port is checked against what `sctest --audio demo` runs,
@@ -292,10 +405,57 @@ slipstream's shape. What a reader of it must know:
   console error that is not the page's: the zone's injected challenge script, blocked by
   `script-src 'self'`, as on every `*-demo` host.
 
+## Arena-native presets (v0.1.1)
+
+Eleven presets in Resolume's own preset menu, written by the fleet kit
+(`~/Projects/infrastructure/stoatworks-backend/resolume-presets/`). SW Scrawl (Sources) has
+six: Neon Night (Neon on Black, the default mix), Sketchbook (Ink on Paper, two
+passes, no glow), Speaker Stacks (Neon on Black from the Speakers, Rings 1, Wave 0.8),
+Centre Shockwave (Centre, on ones, the default pink Colour on Black, Size 0.75), Plotter
+(Wobble 0, on ones, White over None) and Jittery Threes (on threes, Wobble 0.9, three passes,
+Centre, White over None). SW Scrawl Over (Video Effects) has five: Neon Scribble
+(Neon Night without a backdrop), Chalk Notes (White, two passes, Curls 0.7, Linger 0.7), Speaker
+Rings (Speaker Stacks without a backdrop), Ink Margin (Ink, two passes, no glow: for light
+clips) and Glitch Centre (Centre, on threes, Wobble 0.9, three passes, a mint Colour).
+
+- **There is no Preset control, so every preset is Arena-only and `presets/arena.json` is
+  written by hand.** Edit it, then run
+  `python3 ~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build <worktree>`,
+  which writes `presets/arena/**.xml`. `cmake/ArenaPresets.cmake`
+  (`arena_presets_embed(scrawl_core … SK01)`) compiles all eleven into the one OBJECT core,
+  so each bundle carries both plugins' presets under one ledger keyed `SK01`, and whichever
+  loads first writes them all. Commit both: the build needs nothing but CMake. verify.sh's "Arena presets"
+  step runs the kit's `build . --check` and fails if the XML is stale; it is skipped loudly
+  when the kit is missing (`ARENA_PRESETS_KIT` overrides the path).
+- **Range values are slider positions**, as Arena stores them (Line Width 0.6 is 0.0071 frame
+  heights, Size 0.75 is 1.41×; `Controls.cpp` has the curves), and choices are written by
+  option NAME ("On Threes", "Speakers"), looked up in `presets/arena-schema.json`. A control a
+  preset leaves out is written at its default (Centre X/Y, the Colour), not left as it was.
+- **`keep` (no preset touches them):** Audio, Drive, Sensitivity, Bass Bins, Treble From and
+  Seed in both; in the Over also Backdrop, Mix and Arena's own Opacity. Hit and the About block
+  are buttons and never carried.
+- **With no sound a preset shows only its quiet drawing**: Drive is kept, so under Auto it is
+  the beat's doodles at Arena's tempo. The `shots` contact sheet was drawn with no sound
+  playing, so it shows that, not the music's look. Ink Margin is near-black and all but
+  vanishes on the shots' dark test picture: that's the preset, not a fault.
+- **Against a running Arena:** `arena_presets.py harvest <worktree>` re-reads the control list
+  into `presets/arena-schema.json` (redo it when a control changes); `check` and `shots` need
+  Arena restarted on the new build, because it reads the preset folder once, at startup.
+- **The install:** the constructor calls `installBundled` once per process, only inside Arena
+  or Avenue. It replaces only a preset it wrote and the user hasn't edited, and never deletes
+  one, so a renamed or dropped preset stays on users' disks: keep the names stable.
+  `STOATWORKS_ARENA_PRESETS=off` stops it. `source/ArenaPresets.{h,cpp}` and
+  `cmake/ArenaPresets.cmake` are vendored by the kit's `sync.sh`: fix the master, never here.
+  The crosscheck links a stub instead (above).
+- In Arena 7.29 on macOS all eleven were listed, recalled exactly and drawn as stills, never
+  watched moving.
+
 ## Not done
 
-- Never loaded into Resolume on macOS.
-- Windows: gated in Arena 7.27.1 on win-lab, 15 passed with audio skipped, but only five
-  controls separated from the churn (above), and no sound has reached it there.
-- No OpenFX port, no presets.
+- In Resolume on macOS, only driven through Arena 7.29's REST API (the presets listed,
+  recalled and drawn as stills with no sound playing); never watched moving, never heard music.
+- Windows, v0.1.1: WINDOWS_PENDING. v0.1.0 was gated in Arena 7.27.1 on win-lab, 15 passed
+  with audio skipped, but only five controls separated from the churn (above), and no sound
+  has reached it there.
+- No OpenFX port, and no Preset control (the presets are Arena's menu only).
 - No lettering, no aura round the clip's subject (see the idea).

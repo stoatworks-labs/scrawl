@@ -29,8 +29,8 @@
  *   runs it) drives the REAL plugin class without GL through a scenario and
  *   requires this block, run under node, to spawn the same doodles on the same
  *   frames and make the same capsules: against the plugin built with
- *   -ffp-contract=off they are identical to the bit (2026-10-28: 1,880 frames,
- *   292 doodles, 2,167,049 segments); the arm64 build fuses multiply-adds and
+ *   -ffp-contract=off they are identical to the bit (2026-11-29: 2,360 frames,
+ *   318 doodles, 2,266,717 segments); the arm64 build fuses multiply-adds and
  *   lands within ~1e-7 frame heights. Four deliberate mutants of this block
  *   (the hand's amplitude, the band's kick, the snare's timing, a doodle's
  *   colour draw) each fail it.
@@ -1632,7 +1632,7 @@ const mounted = mountDemo({
     'Switching the Plugin dropdown is a new instance, as it would be in Resolume: the page starts with nothing on it and every control goes back to its default. SW Scrawl Over declares one more control, Mix, shown only when it is chosen.',
     'The clock is the page’s: seconds from frame deltas, capped at a tenth of a second a frame, handed to the plugin as the host’s time. The plugin’s vote on whether the host sends seconds or milliseconds is not ported, because this host’s unit is known. Restart is a backwards jump, which the plugin counts as a sixtieth of a second, so the doodles carry on. The synthetic band is sampled at the page’s clock (frame t × 60), so at 60 fps the plugin hears exactly what the harness gives it, and at other rates it hears the same band at different frames.',
     'Over: the clip is the kit’s generated one (or your own file), premultiplied and 8-bit as Resolume hands an effect its input. The harness’s card is not here.',
-    'Nothing here is measured. The plugin’s harness holds the boil to the hand’s law to 2–3% read back out of the picture, a line’s cross-section to its width to 0.0023 px, a held drawing to the same picture to the bit and a kick to the first drawing at or after its frame, with fourteen deliberately wrong models and eight mutants all caught — and that harness, not this page, is the reason to believe the picture. The plugin has never been loaded into Resolume on a Mac, and no real music has reached it in a host.',
+    'Nothing here is measured. The plugin’s harness holds the boil to the hand’s law to 2–3% read back out of the picture, a line’s cross-section to its width to 0.0023 px, a held drawing to the same picture to the bit and a kick to the first drawing at or after its frame, with eighteen deliberately wrong models and twelve mutants all caught — and that harness, not this page, is the reason to believe the picture. On a Mac, Resolume has only driven the plugin through Arena’s REST API: Arena 7.29 loads both plugins, lists and recalls their presets, and drew each as a still with no sound playing. No real music has reached it in a host.',
   ],
 
   createRenderer: (gl, screenQuad) => {
