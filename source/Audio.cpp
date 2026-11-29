@@ -8,10 +8,24 @@ namespace scrawl::audio
 namespace
 {
 /// A one-pole coefficient for a time constant, given the frame length. 1 --
-/// snap to the target -- for a zero time constant or a frame of no length.
-float coefficient( float dt, float tau )
+/// snap to the target -- for a zero time constant, and on the very first
+/// frame (`first`), which has nothing to filter from.
+///
+/// **No time passed is no movement at all**, not a whole release (boreal's
+/// rule, the fleet's trap). Resolume draws each instant two or more times at
+/// the same time; a follower that snapped on dt == 0 collapsed every band's
+/// peak onto its level and its flux floor to nothing on each repeat, so the
+/// next frame's onsets fired on any rise and read at full strength, and the
+/// wave's levels jumped. The plugin skips repeats itself (Scrawl.cpp); this is
+/// the analyser keeping the same rule for the stopped clock and any other
+/// caller. `snapOnZeroDt` is the old rule, for the harness's negative control.
+float coefficient( float dt, float tau, bool first, bool snapOnZeroDt )
 {
-	if( tau <= 1e-4f || dt <= 0.0f )
+	if( first )
+		return 1.0f;
+	if( dt <= 0.0f )
+		return snapOnZeroDt ? 1.0f : 0.0f;
+	if( tau <= 1e-4f )
 		return 1.0f;
 	return 1.0f - std::exp( -dt / tau );
 }
@@ -65,9 +79,10 @@ void Analyser::UpdateBand( Band& band, float sum, float rawSum, float rise, int 
 	if( !primed && settings.prime )
 		band.flux = 0.0f;
 
-	band.peak = std::max( band.raw, band.peak - ( band.peak - kPeakFloor ) * coefficient( dt, kPeakTau ) );
+	const bool first = !primed;
+	band.peak = std::max( band.raw, band.peak - ( band.peak - kPeakFloor ) * coefficient( dt, kPeakTau, first, settings.snapOnZeroDt ) );
 	band.peak = std::max( band.peak, kPeakFloor );
-	band.fluxMean += ( band.flux - band.fluxMean ) * coefficient( dt, 1.0f );
+	band.fluxMean += ( band.flux - band.fluxMean ) * coefficient( dt, 1.0f, first, settings.snapOnZeroDt );
 
 	//Higher sensitivity, lower bar. A compressed master has almost no flux and
 	//a live kit nothing but, so the span is wide.
@@ -88,8 +103,10 @@ void Analyser::UpdateBand( Band& band, float sum, float rawSum, float rise, int 
 void Analyser::Update( const float* bins, int count, float dt, const Settings& settings )
 {
 	const int n        = std::clamp( count, 0, kBins );
-	const float attack  = coefficient( dt, settings.attackSeconds );
-	const float release = coefficient( dt, settings.releaseSeconds );
+	//The first frame since construction or a Reset() may snap; any other with
+	//dt == 0 moves nothing.
+	const float attack  = coefficient( dt, settings.attackSeconds, !primed, settings.snapOnZeroDt );
+	const float release = coefficient( dt, settings.releaseSeconds, !primed, settings.snapOnZeroDt );
 	const int lowEnd    = std::clamp( settings.bassBins, 1, kBins - 2 );
 	const int highFrom  = std::clamp( settings.trebleFrom, lowEnd + 1, kBins - 1 );
 

@@ -1,0 +1,260 @@
+{
+  "SW Scrawl": {
+    "kind": "source",
+    "uid": "SK01",
+    "keep": [
+      "Sensitivity",
+      "Bass Bins",
+      "Treble From",
+      "Drive",
+      "Seed",
+      "Audio"
+    ],
+    "presets": [
+      {
+        "name": "Neon Night",
+        "params": {
+          "Size": 0.5,
+          "Linger": 0.5,
+          "Rings": 0.7,
+          "Bursts": 0.6,
+          "Bolts": 0.4,
+          "Curls": 0.5,
+          "Wave": 0.5,
+          "Placement": "Scatter",
+          "Drawings": "On Twos",
+          "Wobble": 0.5,
+          "Line Width": 0.6,
+          "Passes": 1,
+          "Palette": "Neon",
+          "Glow": 0.6,
+          "Backdrop": "Black"
+        }
+      },
+      {
+        "name": "Sketchbook",
+        "params": {
+          "Size": 0.5,
+          "Linger": 0.6,
+          "Rings": 0.6,
+          "Bursts": 0.5,
+          "Bolts": 0.3,
+          "Curls": 0.6,
+          "Wave": 0.4,
+          "Placement": "Scatter",
+          "Drawings": "On Twos",
+          "Wobble": 0.6,
+          "Line Width": 0.45,
+          "Passes": 2,
+          "Palette": "Ink",
+          "Glow": 0.0,
+          "Backdrop": "Paper"
+        }
+      },
+      {
+        "name": "Speaker Stacks",
+        "params": {
+          "Size": 0.6,
+          "Linger": 0.5,
+          "Rings": 1.0,
+          "Bursts": 0.3,
+          "Bolts": 0.2,
+          "Curls": 0.3,
+          "Wave": 0.8,
+          "Placement": "Speakers",
+          "Drawings": "On Twos",
+          "Wobble": 0.4,
+          "Line Width": 0.6,
+          "Passes": 1,
+          "Palette": "Neon",
+          "Glow": 0.5,
+          "Backdrop": "Black"
+        }
+      },
+      {
+        "name": "Centre Shockwave",
+        "params": {
+          "Size": 0.75,
+          "Linger": 0.4,
+          "Rings": 0.9,
+          "Bursts": 0.9,
+          "Bolts": 0.6,
+          "Curls": 0.2,
+          "Wave": 0.3,
+          "Placement": "Centre",
+          "Drawings": "On Ones",
+          "Wobble": 0.3,
+          "Line Width": 0.7,
+          "Passes": 1,
+          "Centre X": 0.5,
+          "Centre Y": 0.5,
+          "Palette": "Colour",
+          "Colour": 1.0,
+          "Colour_Green": 0.3,
+          "Colour_Blue": 0.7,
+          "Glow": 0.7,
+          "Backdrop": "Black"
+        }
+      },
+      {
+        "name": "Plotter",
+        "params": {
+          "Size": 0.5,
+          "Linger": 0.5,
+          "Rings": 0.7,
+          "Bursts": 0.6,
+          "Bolts": 0.4,
+          "Curls": 0.5,
+          "Wave": 0.5,
+          "Placement": "Scatter",
+          "Drawings": "On Ones",
+          "Wobble": 0.0,
+          "Line Width": 0.35,
+          "Passes": 1,
+          "Palette": "White",
+          "Glow": 0.2,
+          "Backdrop": "None"
+        }
+      },
+      {
+        "name": "Jittery Threes",
+        "params": {
+          "Size": 0.5,
+          "Linger": 0.6,
+          "Rings": 0.7,
+          "Bursts": 0.6,
+          "Bolts": 0.5,
+          "Curls": 0.5,
+          "Wave": 0.5,
+          "Placement": "Centre",
+          "Drawings": "On Threes",
+          "Wobble": 0.9,
+          "Line Width": 0.5,
+          "Passes": 3,
+          "Centre X": 0.5,
+          "Centre Y": 0.5,
+          "Palette": "White",
+          "Glow": 0.3,
+          "Backdrop": "None"
+        }
+      }
+    ]
+  },
+  "SW Scrawl Over": {
+    "kind": "effect",
+    "uid": "SK02",
+    "keep": [
+      "Sensitivity",
+      "Bass Bins",
+      "Treble From",
+      "Drive",
+      "Seed",
+      "Backdrop",
+      "Mix",
+      "Opacity",
+      "Audio"
+    ],
+    "presets": [
+      {
+        "name": "Neon Scribble",
+        "params": {
+          "Size": 0.5,
+          "Linger": 0.5,
+          "Rings": 0.7,
+          "Bursts": 0.6,
+          "Bolts": 0.4,
+          "Curls": 0.5,
+          "Wave": 0.5,
+          "Placement": "Scatter",
+          "Drawings": "On Twos",
+          "Wobble": 0.5,
+          "Line Width": 0.6,
+          "Passes": 1,
+          "Palette": "Neon",
+          "Glow": 0.6
+        }
+      },
+      {
+        "name": "Chalk Notes",
+        "params": {
+          "Size": 0.4,
+          "Linger": 0.7,
+          "Rings": 0.5,
+          "Bursts": 0.4,
+          "Bolts": 0.2,
+          "Curls": 0.7,
+          "Wave": 0.3,
+          "Placement": "Scatter",
+          "Drawings": "On Twos",
+          "Wobble": 0.7,
+          "Line Width": 0.45,
+          "Passes": 2,
+          "Palette": "White",
+          "Glow": 0.1
+        }
+      },
+      {
+        "name": "Speaker Rings",
+        "params": {
+          "Size": 0.6,
+          "Linger": 0.5,
+          "Rings": 1.0,
+          "Bursts": 0.3,
+          "Bolts": 0.2,
+          "Curls": 0.3,
+          "Wave": 0.8,
+          "Placement": "Speakers",
+          "Drawings": "On Twos",
+          "Wobble": 0.4,
+          "Line Width": 0.6,
+          "Passes": 1,
+          "Palette": "Neon",
+          "Glow": 0.5
+        }
+      },
+      {
+        "name": "Ink Margin",
+        "params": {
+          "Size": 0.5,
+          "Linger": 0.6,
+          "Rings": 0.6,
+          "Bursts": 0.5,
+          "Bolts": 0.3,
+          "Curls": 0.6,
+          "Wave": 0.4,
+          "Placement": "Scatter",
+          "Drawings": "On Twos",
+          "Wobble": 0.6,
+          "Line Width": 0.5,
+          "Passes": 2,
+          "Palette": "Ink",
+          "Glow": 0.0
+        }
+      },
+      {
+        "name": "Glitch Centre",
+        "params": {
+          "Size": 0.6,
+          "Linger": 0.5,
+          "Rings": 0.6,
+          "Bursts": 0.8,
+          "Bolts": 0.7,
+          "Curls": 0.3,
+          "Wave": 0.4,
+          "Placement": "Centre",
+          "Drawings": "On Threes",
+          "Wobble": 0.9,
+          "Line Width": 0.5,
+          "Passes": 3,
+          "Centre X": 0.5,
+          "Centre Y": 0.5,
+          "Palette": "Colour",
+          "Colour": 0.2,
+          "Colour_Green": 1.0,
+          "Colour_Blue": 0.6,
+          "Glow": 0.4
+        }
+      }
+    ]
+  }
+}

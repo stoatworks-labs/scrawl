@@ -129,6 +129,7 @@ uniform int HasClip;
 uniform int BackdropMode;  //0 none, 1 black, 2 paper
 uniform float GlowGain;
 uniform float Strength;    //Mix, on the effect
+uniform int StraightAlpha; //the source, for Resolume
 void main()
 {
 	vec4 clip = HasClip == 1 ? texture( Clip, uv * ClipMax ) : vec4( 0.0 );
@@ -139,6 +140,8 @@ void main()
 	base      = g + base * ( 1.0 - g.a );
 	vec4 s    = texture( Strokes, uv );
 	vec4 o    = s + base * ( 1.0 - s.a );
+	if( StraightAlpha == 1 && HasClip == 0 && BackdropMode == 0 && o.a > 0.0 )
+		o = vec4( min( o.rgb / o.a, vec3( 1.0 ) ), o.a );
 	fragColour = HasClip == 1 ? mix( clip, o, Strength ) : o;
 }
 `;

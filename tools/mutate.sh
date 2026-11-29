@@ -31,6 +31,10 @@ MUTANTS=(
 	"source/Controls.cpp|	default: return 12.0;|	default: return 13.0;|--twos|C++: drawings a second on twos, 12 -> 13"
 	"source/Doodles.cpp|std::max( 0.0, time - d.birth ) + 0.5 * exposure;|std::max( 0.0, time - d.birth ) + 0.0 * exposure;|--latency|C++: a drawing shows its exposure's middle, 0.5 -> 0.0"
 	"source/Scrawl.cpp|const long long inBar = ( e / 2 ) % 4;|const long long inBar = ( e / 2 ) % 3;|--beat|C++: beats in a bar, 4 -> 3"
+	"source/Scrawl.cpp|moved >= 0.0 && moved < kRepeatSeconds|moved >= 0.0 && moved > kRepeatSeconds|--repeats|C++: the repeat guard's test, moved < -> >"
+	"source/Audio.cpp|return snapOnZeroDt ? 1.0f : 0.0f;|return snapOnZeroDt ? 1.0f : 1.0f;|--follower|C++: a frame of no time moves nothing, 0 -> 1 (a whole release)"
+	"source/Shaders.cpp|if( StraightAlpha == 1 && HasClip == 0|if( StraightAlpha == 0 && HasClip == 0|--alpha|GLSL: the source's straight alpha, StraightAlpha 1 -> 0"
+	"source/GLState.h|for( int unit = kUnits - 1; unit >= 0; --unit )|for( int unit = kUnits - 1; unit >= 1; --unit )|--state|C++: the host's texture on unit 0 put back, >= 0 -> >= 1"
 )
 
 tree="$WORK/tree"
@@ -62,6 +66,11 @@ PY
 	# times to the second, and Shaders.cpp compiles in under one -- its new
 	# object could share the old harness's second, the link was skipped, the
 	# old binary ran and the mutant "survived" (twice, in jackpot, before this).
+	# A header has no object of its own: every object goes, so whichever
+	# includes it is rebuilt (GLState.h is Scrawl.cpp's).
+	if [[ "$file" == *.h ]]; then
+		rm -f "$tree/build/CMakeFiles/scrawl_core.dir/source/"*.o
+	fi
 	rm -f "$tree/build/CMakeFiles/scrawl_core.dir/$file.o" "$tree/build/sctest"
 	cmake --build "$tree/build" --target sctest -j"$(sysctl -n hw.ncpu)" >/dev/null 2>&1
 	status=0
@@ -78,6 +87,9 @@ PY
 	fi
 	cp "$WORK/original" "$tree/$file"
 	rm -f "$tree/build/CMakeFiles/scrawl_core.dir/$file.o"
+	if [[ "$file" == *.h ]]; then
+		rm -f "$tree/build/CMakeFiles/scrawl_core.dir/source/"*.o
+	fi
 done
 
 printf '\nmutants: %d, caught: %d\n' "${#MUTANTS[@]}" "$caught"

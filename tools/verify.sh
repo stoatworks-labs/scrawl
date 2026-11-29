@@ -206,8 +206,11 @@ step "Shaders through this Mac's driver"
 #---------------------------------------------------------------------------
 step "Checks"
 #---------------------------------------------------------------------------
-# Every claim the README makes, in the order the README makes them.
-for check in onset bands music beat hand twos boil width latency defaults names determinism over-check resize state; do
+# Every claim the README makes, in the order the README makes them; then the
+# host's own facts (the constructor and log folder, a frame of no time, the
+# clock's unit, the host's GL state, straight alpha for a source, repeats).
+for check in onset bands music beat hand twos boil width latency defaults names determinism over-check resize state \
+             diag follower clock alpha repeats; do
 	"$BUILD/sctest" --$check || fail "sctest --$check"
 done
 
@@ -217,11 +220,34 @@ step "Checks on Apple's software renderer"
 # A second rasteriser on this machine: the picture checks again, through the
 # renderer a GPU-less Mac falls back to (wipe's lesson -- a check that only
 # holds on one GPU is a check of the GPU).
-for check in twos boil width latency over-check; do
+for check in twos boil width latency over-check alpha; do
 	SCTEST_RENDERER=software "$BUILD/sctest" --$check > "$BUILD/software-$check.log" 2>&1 \
 		|| { grep -E 'FAIL' "$BUILD/software-$check.log" | head -5; fail "sctest --$check on the software renderer"; }
 	echo "ok   --$check"
 done
+
+#---------------------------------------------------------------------------
+step "Repeats"
+#---------------------------------------------------------------------------
+# Resolume draws each instant two or more times (its output, its preview,
+# thumbnails), restating the same time. Every check that runs the plugin
+# frame by frame again with each frame drawn three times, which a right plugin
+# cannot see -- and a film of both plugins with music, byte for byte, at one
+# draw an instant and at three.
+for check in bands beat determinism twos boil width latency over-check resize alpha; do
+	"$BUILD/sctest" --repeat 3 --$check > "$BUILD/repeat-$check.log" 2>&1 \
+		|| { grep -E 'FAIL' "$BUILD/repeat-$check.log" | head -5; fail "sctest --repeat 3 --$check"; }
+done
+echo "ok   bands beat determinism twos boil width latency over-check resize alpha, each frame drawn three times"
+once=$( mktemp ); thrice=$( mktemp )
+for plugin in source over; do
+	flag=""; [[ "$plugin" == over ]] && flag="--over"
+	"$BUILD/sctest" $flag --film 240 --size 320x180 --audio demo > "$once" 2>/dev/null
+	"$BUILD/sctest" $flag --repeat 3 --film 240 --size 320x180 --audio demo > "$thrice" 2>/dev/null
+	[[ -s "$once" ]] && cmp -s "$once" "$thrice" || fail "the $plugin: 240 frames with music differ at three draws an instant"
+	echo "ok   the $plugin: 240 frames with the synthetic band, the same bytes at one draw an instant and at three"
+done
+rm -f "$once" "$thrice"
 
 #---------------------------------------------------------------------------
 step "Offline (what CI runs)"
@@ -290,6 +316,23 @@ step "Dead controls"
 #---------------------------------------------------------------------------
 # The only thing that catches a uniform whose name does not match the C++.
 python3 tools/sweep.py --build "$(basename "$BUILD")" || fail "a dead control"
+
+#---------------------------------------------------------------------------
+step "Arena presets"
+#---------------------------------------------------------------------------
+# The XML compiled into both plugins (presets/arena/**.xml) must be what
+# presets/arena.json says, built by the fleet kit in
+# stoatworks-backend/resolume-presets. The kit lives outside this repo, so a
+# machine without the backend checkout skips the check.
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ ! -f "$KIT" ]]; then
+	printf '   skipped: no kit at %s -- presets/arena/**.xml is UNCHECKED\n' "$KIT"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+	printf '   ok   presets/arena/**.xml agrees with presets/arena.json\n'
+else
+	fail "presets/arena/**.xml is stale: run $KIT build ."
+fi
+
 
 #---------------------------------------------------------------------------
 step "Cost"

@@ -60,6 +60,10 @@ struct Settings
 
 	/// Prime on the first frame. Off only for the harness's negative control.
 	bool prime = true;
+
+	/// The old follower: a frame with dt == 0 applies a whole attack, release
+	/// and decay (snaps). On only for the harness's negative control.
+	bool snapOnZeroDt = false;
 };
 
 struct Band

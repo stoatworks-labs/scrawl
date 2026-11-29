@@ -831,8 +831,11 @@ const kWaveEdges = [0, 1, 2, 4, 8, 16, 64];
 const kAttackSeconds = f32(0.010);
 const kReleaseSeconds = f32(0.200);
 
-function coefficient(dt, tau) {
-  if (tau <= f32(1e-4) || dt <= 0.0) return 1.0;
+/** The first frame may snap; any other frame of no time moves nothing (Audio.cpp). */
+function coefficient(dt, tau, first) {
+  if (first) return 1.0;
+  if (dt <= 0.0) return 0.0;
+  if (tau <= f32(1e-4)) return 1.0;
   return f32(1.0 - f32(Math.exp(f32(-dt / tau))));
 }
 const clamp01f = (v) => (v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v));
@@ -870,9 +873,10 @@ class Analyser {
     band.flux = f32(rise / n);
     if (!this.primed && settings.prime) band.flux = 0.0;
 
-    band.peak = max2(band.raw, f32(band.peak - f32(f32(band.peak - kPeakFloor) * coefficient(dt, kPeakTau))));
+    const first = !this.primed;
+    band.peak = max2(band.raw, f32(band.peak - f32(f32(band.peak - kPeakFloor) * coefficient(dt, kPeakTau, first))));
     band.peak = max2(band.peak, kPeakFloor);
-    band.fluxMean = f32(band.fluxMean + f32(f32(band.flux - band.fluxMean) * coefficient(dt, 1.0)));
+    band.fluxMean = f32(band.fluxMean + f32(f32(band.flux - band.fluxMean) * coefficient(dt, 1.0, first)));
 
     const margin = f32(f32(2.5) - f32(f32(2.35) * clamp01f(settings.sensitivity)));
     const bar = max2(kFluxFloor, f32(band.fluxMean * f32(1.0 + margin)));
@@ -890,8 +894,8 @@ class Analyser {
   /** `bins` as the host handed them over (Float32Array), `dt` a float. */
   Update(bins, count, dt, settings) {
     const n = clampV(count, 0, kBins);
-    const attack = coefficient(dt, kAttackSeconds);
-    const release = coefficient(dt, kReleaseSeconds);
+    const attack = coefficient(dt, kAttackSeconds, !this.primed);
+    const release = coefficient(dt, kReleaseSeconds, !this.primed);
     const lowEnd = clampV(settings.bassBins, 1, kBins - 2);
     const highFrom = clampV(settings.trebleFrom, lowEnd + 1, kBins - 1);
 
@@ -1045,6 +1049,8 @@ function demoSpectrum(frame, out, period = kDemoPeriod, bed = true, ghost = fals
 
 const kMaxJump = 1.0;
 const kFrameGuess = 1.0 / 60.0;
+const kRepeatSeconds = 0.0005;
+const kMaxRepeats = 8;
 const kBoundaryNudge = 1e-6;
 const kGlowSigma = 0.012;
 const kGlowGain = f32(3.0);
@@ -1088,6 +1094,8 @@ class ScrawlFrames {
     this.bins = new Float32Array(kBins);
 
     this.hostTime = -1.0;
+    this.lastHostTime = -1.0;
+    this.repeatRun = 0;
     this.now = 0.0;
     this.lastNow = -1.0;
     this.clock = 0.0;
@@ -1226,8 +1234,19 @@ class ScrawlFrames {
     score.Expire(clock, s);
   }
 
-  /** The frame's events, without GL. True when a new drawing is due. */
+  /** The same instant drawn again (IsRepeatDraw; the host's unit is seconds here). */
+  IsRepeatDraw() {
+    if (this.hostTime < 0.0 || this.lastHostTime < 0.0) return false;
+    const moved = this.hostTime - this.lastHostTime;
+    if (moved >= 0.0 && moved < kRepeatSeconds && ++this.repeatRun <= kMaxRepeats) return true;
+    this.repeatRun = 0;
+    return false;
+  }
+
+  /** The frame's events, without GL. True when a new drawing is due. A repeat advances nothing. */
   Advance(aspect) {
+    if (this.IsRepeatDraw()) return this.dirty;
+    this.lastHostTime = this.hostTime;
     this.now = this.hostTime >= 0.0 ? this.hostTime : 0.0;
     if (this.lastNow < 0.0 || this.now < this.lastNow || this.now - this.lastNow > kMaxJump) {
       this.clockBase = this.lastClock < 0.0 ? 0.0 : this.lastClock + kFrameGuess;
@@ -1416,6 +1435,10 @@ function createRenderer(gl, screenQuad) {
     gl.uniform1i(p.location('BackdropMode'), c.backdrop);
     gl.uniform1f(p.location('GlowGain'), c.glowGain);
     gl.uniform1f(p.location('Strength'), c.strength);
+    // Premultiplied out, source and Over alike: this canvas is created with
+    // premultipliedAlpha. The plugin's source sets 1 here, because Resolume
+    // reads a source's pixels as straight colour.
+    gl.uniform1i(p.location('StraightAlpha'), 0);
     bindTexture(gl, 0, isEffect ? input.texture : strokeTarget.texture);
     bindTexture(gl, 1, strokeTarget.texture);
     bindTexture(gl, 2, glowA.texture);

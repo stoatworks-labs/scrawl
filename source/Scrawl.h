@@ -75,6 +75,28 @@ public:
 	{
 		drawEveryFrame = on;
 	}
+	/// The repeat guard off (`--negative`): every draw counts as a frame.
+	void SetRepeatGuardForTest( bool on )
+	{
+		repeatGuard = on;
+	}
+	/// The wall clock the unit vote and the fallback clock read, in seconds;
+	/// below 0 (the default) the real one. For `--clock` and `--repeats`,
+	/// which simulate when in a frame Resolume's draws come.
+	void SetWallTimeForTest( double seconds )
+	{
+		wallOverride = seconds;
+	}
+	/// The source's straight-alpha output off (`--negative`): premultiplied,
+	/// as up to 0.1.0.
+	void SetStraightAlphaForTest( bool on )
+	{
+		straightAlpha = on;
+	}
+	double ClockScale() const
+	{
+		return clockScale;
+	}
 	ScoreTestFlags& Flags()
 	{
 		return score.Flags();
@@ -116,6 +138,9 @@ public:
 	void BuildDrawing( double aspect );
 
 private:
+	/// Is this draw the last one again: Resolume drawing the same instant a
+	/// second or third time (the output, the preview, a thumbnail)?
+	bool IsRepeatDraw();
 	void UpdateClock();
 	void Listen( double dt, double aspect );
 	bool EnsureTargets( int width, int height );
@@ -137,9 +162,14 @@ private:
 	};
 	Target strokeTarget, glowA, glowB;
 	bool drawn = false;
+	bool straightAlpha = true;
 
 	//Time. Resolume has sent both seconds and milliseconds (see boreal).
 	double hostTime = -1.0, lastRawTime = -1.0, lastWallTime = -1.0, wallStart = -1.0;
+	double lastHostTime = -1.0;///< the host time of the last draw that was not a repeat
+	int repeatRun       = 0;
+	bool repeatGuard    = true;
+	double wallOverride = -1.0;
 	double clockScale = 0.0;
 	int secondsVotes = 0, millisVotes = 0;
 	double now = 0.0, lastNow = -1.0;

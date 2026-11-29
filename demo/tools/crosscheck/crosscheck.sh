@@ -44,6 +44,7 @@ grep -q 'void demoSpectrum' "$tmp/demo_band.h" || { echo "FAIL demoSpectrum not 
 version="$( sed -n 's/^[[:space:]]*VERSION \([0-9.]*\)$/\1/p' "$REPO/CMakeLists.txt" | head -1 )"
 sources=( "$REPO/source/Diag.cpp" "$REPO/source/Controls.cpp" "$REPO/source/Audio.cpp" "$REPO/source/Hand.cpp"
           "$REPO/source/Doodles.cpp" "$REPO/source/Shaders.cpp" "$REPO/source/Scrawl.cpp"
+          "$HERE/arena_presets_stub.cpp"
           "$REPO/external/ffgl/source/lib/FFGLSDK.cpp" )
 flags=( -std=c++17 -O2 -DGL_SILENCE_DEPRECATION -DSCRAWL_VERSION="\"$version\"" -I "$tmp" -I "$REPO/source"
         -I "$REPO/external/ffgl/source/lib" -framework OpenGL -framework AppKit -w )

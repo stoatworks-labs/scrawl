@@ -71,8 +71,8 @@ for (let n = 0; n < 260; n += 1) {
   if (n === 0) Object.assign(sets, { PALETTE: 1, BACKDROP: 2, PASSES: 2 });
   if (n === 70) sets.DRIVE = 2;
   if (n === 140) sets.DRIVE = 1;
-  if (n === 43) sets.WOBBLE = 0;
-  if (n === 44) sets.WOBBLE = 0.73;
+  if (n === 43) sets.WOBBLE = 0.2;
+  if (n === 44) sets.WOBBLE = 0.2;
   frame(t, 'demo', band(t), 4 / 3, sets);
   t += 1 / 60;
 }
@@ -97,6 +97,23 @@ for (const placement of [0, 1, 2]) {
     const sets = n === 0 ? { PLACEMENT: placement, SIZE: placement === 1 ? 1 : 0, BURSTS: 1, BOLTS: 0.6, CURLS: 0.7 } : {};
     if (n % 25 === 5) out.push(`f ${n / 60} none ${n} ${16 / 9} 1=1 1=0`);
     else frame(n / 60, 'none', n, 16 / 9, sets);
+  }
+}
+
+// H. Repeats, as Resolume draws each instant (output, preview, thumbnails):
+//    every frame three times at one time. Hit pressed on a repeat (taken on the
+//    next frame), a control moved on a repeat (that drawing made again), and a
+//    stopped clock -- twenty frames at one time, sixty draws, the band moving
+//    on -- past kMaxRepeats, where every ninth draw counts with no time passed.
+out.push('new 0');
+for (let n = 0; n < 160; n += 1) {
+  const held = n >= 90 && n < 110 ? 90 : n;
+  for (let d = 0; d < 3; d += 1) {
+    const sets = {};
+    if (n === 0 && d === 0) Object.assign(sets, { CURLS: 0.8, SEED: 11 });
+    if (n === 50 && d === 1) sets.WOBBLE = 0.2;
+    if (n === 40 && d === 1) out.push(`f ${held / 60} demo ${n} ${16 / 9} 1=1 1=0`);
+    else frame(held / 60, 'demo', n, 16 / 9, sets);
   }
 }
 

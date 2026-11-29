@@ -1,5 +1,7 @@
 #include "Scrawl.h"
 
+#include "ArenaPresets.h"
+
 #include "Diag.h"
 #include "GLState.h"
 #include "Shaders.h"
@@ -32,6 +34,14 @@ constexpr int kClockVotes    = 4;
 constexpr double kMaxJump    = 1.0; ///< host seconds; a bigger step (or any step back) re-bases the clock
 constexpr double kFrameGuess = 1.0 / 60.0;
 
+/// Resolume draws each instant two or more times (the output, the preview,
+/// thumbnails), restating the same time. A draw whose host time moved by less
+/// than this (and not back) is the last frame again; more than kMaxRepeats in
+/// a row is a stopped clock, and then every draw counts again. The fleet's
+/// guard, exactly.
+constexpr double kRepeatSeconds = 0.0005;
+constexpr int kMaxRepeats       = 8;
+
 /// The glow's blur, as a fraction of the frame's height (13 px at 1080).
 constexpr double kGlowSigma = 0.012;
 
@@ -45,6 +55,18 @@ constexpr double kBoundaryNudge = 1e-6;
 } // namespace
 
 //---------------------------------------------------------------------------
+namespace
+{
+// The preset installer logs once, from the first constructor in Resolume, which
+// can come before InitGL has opened the log: open it here (idempotent, and
+// mkdir(2) rather than a shell) rather than lose the line.
+void presetLog( const std::string& message )
+{
+	scrawl::diag::init();
+	scrawl::diag::info( message );
+}
+} // namespace
+
 ScrawlPlugin::ScrawlPlugin( bool effect ) : isEffect( effect )
 {
 	SetMinInputs( isEffect ? 1 : 0 );
@@ -157,6 +179,10 @@ ScrawlPlugin::ScrawlPlugin( bool effect ) : isEffect( effect )
 		standard( PT_MIX, "Mix" );
 		SetParamGroup( PT_MIX, "Over" );
 	}
+
+	// Resolume's own preset menu: write the bundled presets into its preset
+	// folder before Arena reads it. Once per process; nothing outside Resolume.
+	stoatworks::arena_presets::installBundled( &presetLog );
 }
 
 ScrawlPlugin::~ScrawlPlugin() = default;
@@ -164,6 +190,14 @@ ScrawlPlugin::~ScrawlPlugin() = default;
 //---------------------------------------------------------------------------
 FFResult ScrawlPlugin::InitGL( const FFGLViewportStruct* vp )
 {
+	//The host's state, put back on every way out: the quad is built through
+	//ffglex's scoped bindings, which leave the vertex array and array buffer
+	//at 0 rather than as the host had them (wetplate's, toner's and fax's
+	//leak, and this plugin's up to 0.1.0).
+	ScopedGLState restore;
+	//The log folder is made here, never in the constructor: Arena builds and
+	//throws away instances on another thread while it scans, and a
+	//constructor must take microseconds.
 	diag::init();
 	diag::info( std::string( "GL vendor=" ) + glStringOrUnknown( GL_VENDOR ) + " renderer=" + glStringOrUnknown( GL_RENDERER )
 	            + " version=" + glStringOrUnknown( GL_VERSION ) );
@@ -187,10 +221,7 @@ FFResult ScrawlPlugin::InitGL( const FFGLViewportStruct* vp )
 	}
 
 	//The capsules: no per-vertex data at all (the corner is gl_VertexID), three
-	//per-instance attributes.
-	GLint vao = 0, vbo = 0;
-	glGetIntegerv( GL_VERTEX_ARRAY_BINDING, &vao );
-	glGetIntegerv( GL_ARRAY_BUFFER_BINDING, &vbo );
+	//per-instance attributes. The host's bindings come back with `restore`.
 	glGenVertexArrays( 1, &segmentVao );
 	glGenBuffers( 1, &segmentVbo );
 	glBindVertexArray( segmentVao );
@@ -208,8 +239,6 @@ FFResult ScrawlPlugin::InitGL( const FFGLViewportStruct* vp )
 	glEnableVertexAttribArray( 2 );
 	glVertexAttribPointer( 2, 4, GL_FLOAT, GL_FALSE, stride, reinterpret_cast< void* >( static_cast< uintptr_t >( 6 * sizeof( float ) ) ) );
 	glVertexAttribDivisor( 2, 1 );
-	glBindVertexArray( static_cast< GLuint >( vao ) );
-	glBindBuffer( GL_ARRAY_BUFFER, static_cast< GLuint >( vbo ) );
 
 	drawn = false;
 	diag::info( isEffect ? "initialised (Over)" : "initialised (source)" );
@@ -218,6 +247,7 @@ FFResult ScrawlPlugin::InitGL( const FFGLViewportStruct* vp )
 
 FFResult ScrawlPlugin::DeInitGL()
 {
+	ScopedGLState restore;
 	strokeProgram.FreeGLResources();
 	reduceProgram.FreeGLResources();
 	blurProgram.FreeGLResources();
@@ -237,9 +267,22 @@ FFResult ScrawlPlugin::DeInitGL()
 //---------------------------------------------------------------------------
 // Time
 //---------------------------------------------------------------------------
+bool ScrawlPlugin::IsRepeatDraw()
+{
+	if( !repeatGuard || hostTime < 0.0 || lastHostTime < 0.0 )
+		return false;
+	//In host units until the unit is decided: a repeat restates the time
+	//exactly, and a real frame moves it by far more than this in either unit.
+	const double moved = ( hostTime - lastHostTime ) * ( clockScale != 0.0 ? clockScale : 1.0 );
+	if( moved >= 0.0 && moved < kRepeatSeconds && ++repeatRun <= kMaxRepeats )
+		return true;
+	repeatRun = 0;
+	return false;
+}
+
 void ScrawlPlugin::UpdateClock()
 {
-	const double wallNow = wallSeconds();
+	const double wallNow = wallOverride >= 0.0 ? wallOverride : wallSeconds();
 	if( wallStart < 0.0 )
 		wallStart = wallNow;
 	const double raw = hostTime;
@@ -402,6 +445,19 @@ void ScrawlPlugin::Listen( double dt, double aspect )
 
 bool ScrawlPlugin::Advance( double aspect )
 {
+	//A repeat: Resolume drawing the same instant again. Nothing advances on it
+	//-- not the clock or its unit vote, the analyser, the transport, the Hit
+	//button or the score -- and it shows the drawing already made. A control
+	//moved since (or a new size, in ProcessOpenGL) still makes that drawing
+	//again, at the same index and time, so with the same hand. Up to 0.1.0
+	//every draw was a frame: each repeat snapped the analyser, and with the
+	//repeats late in a frame the unit vote, its wall clock moved by every
+	//draw, never decided, so the plugin stayed on the wall clock and every
+	//draw of one instant moved the pen on (`sctest --repeats`, `--clock`).
+	if( IsRepeatDraw() )
+		return dirty;
+	lastHostTime = hostTime;
+
 	UpdateClock();
 	//Plugin time from the first frame, re-based across a jump (a scrub, a
 	//restart, a stall): a jump draws nothing new and spawns nothing old.
@@ -614,6 +670,9 @@ FFResult ScrawlPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	glUniform1i( compositeProgram.FindUniform( "BackdropMode" ), OptionIndex( params[ PT_BACKDROP ], static_cast< int >( Backdrop::Count ) ) );
 	glUniform1f( compositeProgram.FindUniform( "GlowGain" ), kGlowGain * static_cast< float >( GlowFromParam( params[ PT_GLOW ] ) ) );
 	glUniform1f( compositeProgram.FindUniform( "Strength" ), isEffect ? std::clamp( params[ PT_MIX ], 0.0f, 1.0f ) : 1.0f );
+	//Resolume reads a SOURCE's pixels as straight colour and an effect's as
+	//premultiplied (the fleet's measurement in Arena 7.29).
+	glUniform1i( compositeProgram.FindUniform( "StraightAlpha" ), !isEffect && straightAlpha ? 1 : 0 );
 	bindUnit( 0, input != nullptr ? input->Handle : strokeTarget.texture );
 	bindUnit( 1, strokeTarget.texture );
 	bindUnit( 2, glowA.texture );
