@@ -38,7 +38,7 @@ the plugin's offline harness rather than captured from Resolume.*
 > confirm a handful (Backdrop, Centre Y, Drive), because the doodles change between any two frames it grabs; it found
 > none dead. Looked at by eye in Arena's own frames instead, the palettes, Backdrop, Passes,
 > Wobble, Line Width, Size, Placement, the doodle mix and the effect's Mix all did what this
-> guide says. v0.1.1 on Windows: WINDOWS_PENDING.
+> guide says. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped).
 > Try it on a spare layer before you put it in a show.
 >
 > This codebase was created with AI assistance, directed and reviewed by a human author.
@@ -517,7 +517,7 @@ boil, the music and the v0.1.1 fixes are proven by the harness, not in Resolume.
 test host, `oxbow`, also runs them: `oxbow probe` reads both bundles the way a host does and finds
 SW Scrawl (SK01, a source) and SW Scrawl Over (SK02, an effect), and `oxbow selftest` renders
 through them. On Windows, the v0.1.0 Arena run in the box at the top of this guide is the only
-one; v0.1.1 on Windows: WINDOWS_PENDING.
+one; v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped).
 
 **Measured**, on an Apple M4 Max under macOS 26.4.1, by the offline harness driving the real
 plugin classes: over four seconds, the picture changing on the frames a new drawing starts on and

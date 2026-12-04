@@ -163,7 +163,7 @@ harness's checks.
 - In Resolume on macOS only driven through Arena 7.29's REST API (v0.1.1): both plugins
   load, all eleven presets listed, recalled exactly and drawn as stills with no sound
   playing. Never watched moving; no music has reached it in a host.
-- Windows, v0.1.1: WINDOWS_PENDING. v0.1.0 was gated in Arena 7.27.1 on win-lab (llvmpipe,
+- Windows, v0.1.1: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped). v0.1.0 was gated in Arena 7.27.1 on win-lab (llvmpipe,
   no sound): 15 passed, audio skipped; 2 + 2 controls live (Opacity too in one run), the rest
   inconclusive (the doodles never stand still), none dead, and a by-eye spot-check of Arena's
   frames saw the main ones work; plugin-bench `arena/expect/scrawl.json`.

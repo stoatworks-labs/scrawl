@@ -7,7 +7,7 @@ Public at github.com/stoatworks-labs/scrawl, released at **v0.1.0** on 2026-10-1
 **v0.1.1** adds Arena-native presets (eleven, below) and the fixes in traps 10-13:
 the repeat guard, the follower at dt 0, straight alpha from the source, and the host's GL state
 through InitGL and DeInitGL, plus mkdir(2) for the log folder. On macOS Resolume has only driven
-it through its REST API (the presets); v0.1.1 on Windows: WINDOWS_PENDING.
+it through its REST API (the presets); v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped).
 
 ## The idea
 
@@ -284,7 +284,7 @@ each was drawn there as a still on a test picture with no sound playing
 moving in Arena's window, no music reached it, and the v0.1.1 fixes (traps 10-13) are proven
 by the harness, not in Resolume.
 
-Windows, v0.1.1: WINDOWS_PENDING.
+Windows, v0.1.1: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped).
 
 Windows, v0.1.0 (2026-10-14): the MSVC x64 build was gated in Resolume Arena 7.27.1 on win-lab (Mesa
 llvmpipe, no GPU, no sound device): 15 passed, 0 failed, 2 skipped (audio). Every control as
@@ -454,7 +454,7 @@ clips) and Glitch Centre (Centre, on threes, Wobble 0.9, three passes, a mint Co
 
 - In Resolume on macOS, only driven through Arena 7.29's REST API (the presets listed,
   recalled and drawn as stills with no sound playing); never watched moving, never heard music.
-- Windows, v0.1.1: WINDOWS_PENDING. v0.1.0 was gated in Arena 7.27.1 on win-lab, 15 passed
+- Windows, v0.1.1: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped). v0.1.0 was gated in Arena 7.27.1 on win-lab, 15 passed
   with audio skipped, but only five controls separated from the churn (above), and no sound
   has reached it there.
 - No OpenFX port, and no Preset control (the presets are Arena's menu only).

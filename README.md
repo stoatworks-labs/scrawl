@@ -7,7 +7,7 @@
 > sound playing, never watched moving.
 > On Windows v0.1.0's two plugins load, register and draw in Resolume Arena 7.27.1 on a machine
 > with software rendering and no GPU or sound device, with every control as declared.
-> v0.1.1 on Windows: WINDOWS_PENDING.
+> v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped).
 > The numbers here are measured by an offline harness that drives the real
 > plugin classes in a headless GL context: a held drawing is the same picture to the bit
 > until the next one is due, the boil read back out of the rendered pixels matches the
@@ -263,7 +263,7 @@ frames it served showed Paper and Ink, Neon, a colour of my own, three passes, a
 line at Wobble 0, a fatter one at Line Width 1, bigger doodles at Size 1, the rings gathered
 at Placement Centre and the wave alone with the other doodles at 0; and the effect drawing
 over the clip at its defaults and in Neon, with the clip untouched at Mix 0.
-v0.1.1 on Windows: WINDOWS_PENDING.
+v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped).
 
 The About block is the generated one, with the guide's button. There's no OpenFX port, and
 no Preset control: the presets are only in Resolume's own menu. There is a
@@ -306,7 +306,7 @@ What **isn't** verified yet:
 
 - **Resolume has only driven it through its REST API.** Arena 7.29 on macOS loads both
   plugins and recalls their presets, but nobody has watched them in Arena's own window, heard
-  music through them in a host, or put them in a show. v0.1.1 on Windows: WINDOWS_PENDING.
+  music through them in a host, or put them in a show. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped).
 - **Resolume's FFT is a guess.** Nobody in the fleet has measured what's in its 64 bins
   (magnitude or power, window, frequency spacing). The real-drum check feeds the loops
   through a stand-in: a 2048-sample Hann window, magnitudes folded into 64 equal bins up to
