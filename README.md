@@ -39,15 +39,15 @@ loop driving it, 1.5 s in. Rendered by the plugin's offline harness (`sctest --o
 
 ## Download
 
-**[v0.1.0](https://github.com/stoatworks-labs/scrawl/releases/tag/v0.1.0)** — prebuilt for macOS and Windows. Pick your platform:
+**[v0.1.1](https://github.com/stoatworks-labs/scrawl/releases/tag/v0.1.1)** — prebuilt for macOS and Windows. Pick your platform:
 
 <details>
 <summary><b>macOS</b> — Universal (Apple Silicon + Intel)</summary>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| Universal (Apple Silicon + Intel) · .dmg disk image | [`scrawl-0.1.0-macos-universal.dmg`](https://github.com/stoatworks-labs/scrawl/releases/download/v0.1.0/scrawl-0.1.0-macos-universal.dmg) | 477 KB |
-| Universal (Apple Silicon + Intel) · .zip archive | [`scrawl-macos-universal.zip`](https://github.com/stoatworks-labs/scrawl/releases/latest/download/scrawl-macos-universal.zip) | 422 KB |
+| Universal (Apple Silicon + Intel) · .dmg disk image | [`scrawl-0.1.1-macos-universal.dmg`](https://github.com/stoatworks-labs/scrawl/releases/download/v0.1.1/scrawl-0.1.1-macos-universal.dmg) | 565 KB |
+| Universal (Apple Silicon + Intel) · .zip archive | [`scrawl-macos-universal.zip`](https://github.com/stoatworks-labs/scrawl/releases/latest/download/scrawl-macos-universal.zip) | 495 KB |
 
 </details>
 
@@ -56,8 +56,8 @@ loop driving it, 1.5 s in. Rendered by the plugin's offline harness (`sctest --o
 
 | Build | Download | Size |
 | --- | --- | --- |
-| x64 · .exe installer | [`scrawl-0.1.0-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/scrawl/releases/download/v0.1.0/scrawl-0.1.0-windows-x86_64-setup.exe) | 236 KB |
-| x64 · .zip archive | [`scrawl-windows-x86_64.zip`](https://github.com/stoatworks-labs/scrawl/releases/latest/download/scrawl-windows-x86_64.zip) | 256 KB |
+| x64 · .exe installer | [`scrawl-0.1.1-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/scrawl/releases/download/v0.1.1/scrawl-0.1.1-windows-x86_64-setup.exe) | 289 KB |
+| x64 · .zip archive | [`scrawl-windows-x86_64.zip`](https://github.com/stoatworks-labs/scrawl/releases/latest/download/scrawl-windows-x86_64.zip) | 310 KB |
 
 </details>
 
